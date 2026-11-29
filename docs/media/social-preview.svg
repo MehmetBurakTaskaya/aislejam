@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 640" width="1280" height="640">
+  <style>
+    text { font-family: 'Archivo Variable', 'Archivo', 'Arial Narrow', Arial, sans-serif; fill: #18202b; }
+    .title { font-size: 104px; font-weight: 720; font-stretch: 68%; letter-spacing: -1px; }
+    .name { font-size: 28px; font-weight: 650; font-stretch: 75%; }
+    .time { font-size: 28px; font-weight: 650; font-stretch: 75%; font-variant-numeric: tabular-nums; }
+    .note { font-size: 20px; font-weight: 500; fill: #5d6978; }
+  </style>
+  <rect width="1280" height="640" fill="#eef1f3" />
+  <text class="title" x="72" y="150">Which way of boarding</text>
+  <text class="title" x="72" y="250">a plane is fastest?</text>
+
+  <!-- Bar lengths are the median boarding times over 500 seeds at default settings. -->
+  <g transform="translate(72 330)">
+    <text class="name" x="0" y="26">Back to front</text>
+    <rect x="230" y="4" width="820" height="30" rx="15" fill="#18202b" />
+    <text class="time" x="1068" y="28">18:32</text>
+
+    <text class="name" x="0" y="96">Random</text>
+    <rect x="230" y="74" width="651" height="30" rx="15" fill="#18202b" />
+    <text class="time" x="899" y="98">14:43</text>
+
+    <text class="name" x="0" y="166">Steffen method</text>
+    <rect x="230" y="144" width="389" height="30" rx="15" fill="#f0a500" />
+    <text class="time" x="637" y="168">8:48</text>
+  </g>
+
+  <text class="note" x="72" y="582">Median time to seat 180 passengers, 500 simulated planeloads each.</text>
+</svg>
