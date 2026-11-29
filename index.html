@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Aislejam: which way of boarding a plane is fastest?</title>
+    <meta
+      name="description"
+      content="Three identical cabins, the same passengers, three boarding orders, simulated side by side. Random boarding beats back-to-front, and the Steffen method beats both."
+    />
+    <meta name="author" content="Mehmet Burak Taşkaya" />
+    <meta name="color-scheme" content="light dark" />
+    <meta property="og:title" content="Which way of boarding a plane is fastest?" />
+    <meta
+      property="og:description"
+      content="Three cabins, three boarding orders, one seed. An interactive simulation."
+    />
+    <meta property="og:type" content="website" />
+    <meta
+      property="og:image"
+      content="https://mehmetburaktaskaya.github.io/aislejam/social-preview.png"
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+    <script>
+      // Set the theme before first paint so a dark-mode visitor never sees a light flash.
+      (function () {
+        var stored = null;
+        try {
+          stored = localStorage.getItem('theme');
+        } catch (e) {}
+        var dark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+        document.documentElement.dataset.theme = stored || (dark ? 'dark' : 'light');
+      })();
+    </script>
+  </head>
+  <body>
+    <a class="skip-link" href="#stage">Skip to the simulation</a>
+
+    <header class="masthead">
+      <div class="masthead-text">
+        <h1>Which way of boarding a plane is fastest?</h1>
+        <p class="deck">
+          Three identical cabins and the same passengers, bag for bag. The only thing that changes
+          is who walks down the aisle first.
+        </p>
+      </div>
+      <button class="quiet" id="theme-toggle" type="button" aria-label="Switch colour theme">
+        <span id="theme-label">Dark</span>
+      </button>
+    </header>
+
+    <main class="layout">
+      <section class="stage" id="stage" aria-label="Simulation">
+        <div class="transport">
+          <button class="primary" id="play" type="button" aria-keyshortcuts="Space">Pause</button>
+          <button id="restart" type="button" aria-keyshortcuts="R">Restart</button>
+          <button id="skip" type="button" aria-keyshortcuts="S">Skip to the end</button>
+
+          <div class="stepper" role="group" aria-label="Time scale">
+            <button id="slower" type="button" aria-label="Slower" aria-keyshortcuts="[">−</button>
+            <output id="speed" aria-live="off">16×</output>
+            <button id="faster" type="button" aria-label="Faster" aria-keyshortcuts="]">+</button>
+          </div>
+
+          <div class="seed">
+            <label for="seed">Seed</label>
+            <input id="seed" type="number" min="0" max="999999" step="1" inputmode="numeric" />
+            <button id="reseed" type="button" aria-keyshortcuts="N">New seed</button>
+          </div>
+        </div>
+
+        <div id="lanes"></div>
+
+        <div class="verdict" id="verdict" aria-live="polite">
+          <p class="verdict-line" id="verdict-line"></p>
+          <p class="verdict-detail" id="verdict-detail"></p>
+        </div>
+
+        <div class="legend" aria-label="Legend">
+          <ul>
+            <li>
+              <svg viewBox="0 0 16 16" aria-hidden="true">
+                <circle cx="8" cy="8" r="6" fill="currentColor" />
+              </svg>
+              Walking
+            </li>
+            <li>
+              <svg viewBox="0 0 16 16" aria-hidden="true">
+                <circle cx="8" cy="8" r="5" fill="none" stroke="currentColor" stroke-width="2" />
+              </svg>
+              Waiting behind someone
+            </li>
+            <li>
+              <svg viewBox="0 0 16 16" aria-hidden="true">
+                <circle cx="8" cy="8" r="6" fill="var(--accent)" />
+              </svg>
+              Stowing a bag
+            </li>
+            <li>
+              <svg viewBox="0 0 16 16" aria-hidden="true">
+                <circle cx="8" cy="8" r="5" fill="none" stroke="var(--accent)" stroke-width="2" />
+              </svg>
+              Getting past a seated neighbour
+            </li>
+            <li>
+              <svg viewBox="0 0 16 16" aria-hidden="true">
+                <rect
+                  x="2"
+                  y="2"
+                  width="12"
+                  height="12"
+                  rx="2.5"
+                  fill="var(--muted)"
+                  opacity="0.5"
+                />
+              </svg>
+              Seated
+            </li>
+          </ul>
+          <p>
+            The strip under each cabin is the aisle over time: front row at the top, back row at the
+            bottom, time running left to right. Amber means a row was blocked by someone stowing or
+            squeezing past. Grey is the queue that built up behind them.
+          </p>
+        </div>
+      </section>
+
+      <aside class="settings" aria-label="Settings">
+        <details id="settings-details">
+          <summary>Settings</summary>
+          <form id="settings" onsubmit="return false;"></form>
+          <div class="settings-actions">
+            <button id="copy-link" type="button">Copy link to this setup</button>
+            <button id="reset" type="button">Reset settings</button>
+            <button id="shortcuts-open" type="button" aria-keyshortcuts="?">
+              Keyboard shortcuts
+            </button>
+          </div>
+        </details>
+      </aside>
+
+      <section class="panel distribution" id="distribution" aria-labelledby="distribution-title">
+        <div class="panel-head">
+          <h2 id="distribution-title">One run can be luck</h2>
+          <p>
+            So here are a few hundred. Each seed is a different planeload, and every method boards
+            the same planeload. Bars count runs by total boarding time, the ticks underneath are the
+            individual runs, and the amber line is the median.
+          </p>
+        </div>
+        <div class="distribution-controls">
+          <button class="primary" id="mc-run" type="button" aria-keyshortcuts="M">
+            Run 300 seeds
+          </button>
+          <label class="inline-select">
+            Seeds
+            <select id="mc-count">
+              <option value="100">100</option>
+              <option value="300" selected>300</option>
+              <option value="1000">1000</option>
+            </select>
+          </label>
+          <p id="mc-status" role="status"></p>
+        </div>
+        <canvas
+          id="mc-chart"
+          role="img"
+          aria-label="Distribution of boarding times per method"
+        ></canvas>
+        <p class="distribution-key">
+          <svg viewBox="0 0 12 10" aria-hidden="true">
+            <path d="M1 9h10L6 1z" fill="currentColor" />
+          </svg>
+          marks the run shown in the cabins above, once it has finished.
+        </p>
+        <p class="distribution-summary" id="mc-summary"></p>
+      </section>
+
+      <section class="panel how" aria-labelledby="how-title">
+        <h2 id="how-title">How it works</h2>
+        <div class="prose">
+          <div>
+            <h3>The aisle is a queue you cannot overtake in</h3>
+            <p>
+              The aisle is a line of cells, one per row, and a cell holds one person. A passenger
+              steps forward only when the cell ahead is free, and while stepping they take up both
+              cells. Nobody passes anybody.
+            </p>
+            <h3>Bags block, and so do neighbours</h3>
+            <p>
+              At their row, a passenger with a carry-on stops and stows it. That takes a random
+              amount of time drawn around the mean you set, and the aisle is shut behind them until
+              it is done. Then, for every person already sitting between the aisle and their seat,
+              they lose a fixed shuffle penalty while everyone stands up and sits back down. The
+              aisle stays blocked for that too.
+            </p>
+            <h3>Same people, different order</h3>
+            <p>
+              Everything random about a passenger comes from the seed: whether they carry a bag, how
+              long they take to stow it, how fast they walk, whether they ignore their group, who
+              they travel with. All three cabins use the same seed, so the person in 14C is the same
+              person in each. Only the queue at the door differs.
+            </p>
+          </div>
+          <div>
+            <h3>What this leaves out</h3>
+            <p>
+              Quite a lot, and it is worth being plain about it. Overhead bins never fill up, so
+              nobody wanders three rows back looking for space. Nobody walks against the flow, sits
+              in the wrong seat, or stops to chat. There is one door and one aisle. The gate agent
+              scans boarding passes instantly, so the aisle is always the bottleneck. People who
+              ignore their group are simply dropped at a random place in the queue. Parties always
+              sit on one side of one row.
+            </p>
+            <p>
+              The Steffen method also assumes passengers can be lined up in an exact order at the
+              gate, which no airline has managed outside a test. Turn up the share of people who
+              ignore their group to see how quickly that advantage erodes.
+            </p>
+            <h3>How to read the numbers</h3>
+            <p>
+              As a ranking, not a forecast. The times depend on round-number parameters I chose to
+              look plausible, and a real turnaround has many more moving parts. What holds up when
+              you move the sliders is the ordering and the reason for it: boarding is fast when many
+              people can stow at once in different parts of the cabin, and slow when the order sends
+              everyone to the same few rows.
+            </p>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="colophon">
+      <p>
+        Made by
+        <a href="https://github.com/MehmetBurakTaskaya" rel="author">Mehmet Burak Taşkaya</a>. One
+        of a few small simulations of everyday questions.
+        <a href="https://github.com/MehmetBurakTaskaya/aislejam">Source on GitHub</a>, MIT licensed.
+      </p>
+    </footer>
+
+    <dialog id="shortcuts" aria-labelledby="shortcuts-title">
+      <h2 id="shortcuts-title">Keyboard shortcuts</h2>
+      <dl>
+        <div>
+          <dt><kbd>Space</kbd></dt>
+          <dd>Play or pause</dd>
+        </div>
+        <div>
+          <dt><kbd>R</kbd></dt>
+          <dd>Restart with the same seed</dd>
+        </div>
+        <div>
+          <dt><kbd>N</kbd></dt>
+          <dd>New seed</dd>
+        </div>
+        <div>
+          <dt><kbd>S</kbd></dt>
+          <dd>Skip to the end</dd>
+        </div>
+        <div>
+          <dt><kbd>[</kbd> <kbd>]</kbd></dt>
+          <dd>Slower, faster</dd>
+        </div>
+        <div>
+          <dt><kbd>M</kbd></dt>
+          <dd>Run the Monte Carlo batch</dd>
+        </div>
+        <div>
+          <dt><kbd>T</kbd></dt>
+          <dd>Switch light and dark</dd>
+        </div>
+        <div>
+          <dt><kbd>?</kbd></dt>
+          <dd>Show this list</dd>
+        </div>
+      </dl>
+      <form method="dialog"><button type="submit">Close</button></form>
+    </dialog>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
